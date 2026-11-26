@@ -1,6 +1,6 @@
 ---
 name: kit-start
-description: Start a repo on the harness kit — show what the kit holds, interview for the repo's purpose and vision, rule ADOPT / ADAPT / SKIP per piece, install the chosen pieces with their placeholders filled, verify. TRIGGER when the user says "/kit-start", "set this repo up from the kit", "what's in the kit", "which skills does this project need", or opens a repo with no CLAUDE.md. SKIP for a repo already on the harness that wants one more piece (copy it from the kit's CATALOG row and fill it by hand) and for resuming work (/resume).
+description: Start a repo on the harness kit — show what the kit holds, interview for the repo's purpose, vision and data model, rule ADOPT / ADAPT / SKIP per piece, install the chosen pieces with their placeholders filled, verify. TRIGGER when the user says "/kit-start", "set this repo up from the kit", "what's in the kit", "which skills does this project need", or opens a repo with no CLAUDE.md. SKIP for a repo already on the harness that wants one more piece (copy it from the kit's CATALOG row and fill it by hand) and for resuming work (/resume).
 user-invocable: true
 allowed-tools: [Read, Glob, Grep, Write, Edit, Bash, PowerShell, AskUserQuestion]
 ---
@@ -17,25 +17,24 @@ target folder.
    `HARNESS_KIT` env var; a folder named `claude-harness-kit` beside this repo or in the home folder;
    the current folder itself when it holds `CATALOG.md` and `.claude/skills/kit-start/` (then the
    target repo is named in the arguments). Read `CATALOG.md` in full, `HANDOFF.md` §"The boundary" once.
-2. **Detect the repo:** `git rev-parse --is-inside-work-tree`, `git log -1` (new or has history);
-   the stack from its manifest (`pyproject.toml`, `package.json`, `go.mod`, `Cargo.toml`, `*.sln`,
-   `dbt_project.yml`, `requirements.txt`: language, setup, run, test and lint commands); generated,
-   vendored or synced paths (an index, a catalog, `vendor/`, `dist/`, `target/`): candidates for the
-   protected-paths hook; a knowledge-base folder; CI config; how work is merged (branches, PRs, a
-   protected `main`); who commits (`git shortlog -sn | head`); a tracked `data/` (`git ls-files data`);
-   a data home (an env var like `DATA_ROOT`) and whether its own allowlist admits this repo (none: ask).
+2. **Detect the repo & machine data lake:** `git rev-parse --is-inside-work-tree`, `git log -1`
+   (new or has history); the stack from its manifest (`pyproject.toml`, `package.json`, `go.mod`,
+   `Cargo.toml`, `*.sln`, `dbt_project.yml`, `requirements.txt`: language, setup, run, test and lint
+   commands); generated, vendored or synced paths (`vendor/`, `dist/`, `target/`, generated views):
+   candidates for the protected-paths hook; a knowledge-base folder; CI config; how work is merged;
+   who commits (`git shortlog -sn | head`); a tracked `data/` (`git ls-files data`); and whether the
+   machine has a centralized data-lake directory (`$DATA_ROOT`, any `*DATA_ROOT` env var, or a
+   `~/.*data` folder in the home directory).
 3. **Detect the tooling** the kit's scripts need: `uv --version`, else `python --version` plus
-   `python -c "import yaml"`; the runner the install writes into hook commands and routing rows is
-   `uv run <script>` when uv exists, else `python <script>` (name `pyyaml` as a prerequisite). Record
-   whether `gh` exists (`/ship` uses it; without it `/ship` opens PRs through the web).
+   `python -c "import yaml"`; the runner written into hook commands and routing rows is `uv run <script>`
+   when uv exists, else `python <script>` (name `pyyaml` as a prerequisite). Record whether `gh` exists.
 4. **Already harnessed?** If `CLAUDE.md`, `notes/PROJECT_CONTEXT.md` or `.claude/skills/` exists,
    never clobber: show it and offer to merge or add pieces; a same-named skill is the repo's and wins.
-5. **Enterprise settings:** read the managed settings file, when one exists (`HANDOFF.md` §"If loose
-   skills are blocked" names the path per OS and the keys): a key that stops loose project skills,
-   agents or hooks from loading is said now, before installing; where you can't read the file, say that.
+5. **Enterprise settings:** read the managed settings file when one exists (`HANDOFF.md` §"If loose
+   skills are blocked"): report any key that blocks loose project skills, agents or hooks before installing.
 
-**Done when:** you can state, in one block, the kit path, the stack, the runner, the merge model,
-the committers, the protected-path candidates, the data home and a tracked `data/`, whether harnessed.
+**Done when:** you can state, in one block, the kit path, stack, runner, merge model, committers,
+protected-path candidates, any detected machine data lake and tracked `data/`, and whether harnessed.
 
 ## Phase 1 — Showcase (what is available)
 
@@ -44,10 +43,10 @@ piece, what it gives a session, when a repo wants it); drop nothing. Then one pa
 (`/resume` → `/groom` → brief → grill → build → `/verify` → review → `/ship` → the owner merges →
 `/wrap-session` with `/dream` → `/retro`), so the owner sees how the pieces connect. No verdicts yet.
 
-## Phase 2 — Interview: the purpose and the vision (one question at a time)
+## Phase 2 — Interview: purpose, vision, and data model (one question at a time)
 
 Ask with `AskUserQuestion`, one question per turn, each with a recommendation drawn from Phase 0;
-never ask what Phase 0 detected, confirm it in the premise. Six at most; stop once the review is settled.
+never ask what Phase 0 detected, confirm it in the premise. Seven at most; stop once settled.
 
 1. **Purpose.** The repo's one-line purpose, and what it is NOT (the adjacent thing elsewhere).
 2. **Vision.** What "done" looks like in a quarter, in one sentence, and the first milestone on
@@ -55,16 +54,21 @@ never ask what Phase 0 detected, confirm it in the premise. Six at most; stop on
 3. **Who works here.** Solo, a pair, a team; who rules decisions (the owner); whether work merges
    through reviewed PRs or lands on a trunk. (Gates and MERGE-POLICY hang on this.)
 4. **The domain.** What the repo mostly is: a data platform or warehouse, a pipeline, an app or
-   service, a library, infrastructure, docs or research, a course. (The domain pieces hang on this.)
-5. **The ground rules.** The four a session must never break: the runner; what is read-only or
-   generated; where local data lives (default: data only, in this project's folder in a data home
-   Phase 0 found that admits this repo, never a temp dir, a scratchpad or a synced folder; else the
-   repo's ignored `data/`, another ignored folder if `data/` is tracked; no new home); the secrets policy.
-6. **What recurs.** The check someone keeps running by eye ("is X healthy?", a count, a parity):
+   service, a game, a library, infrastructure, docs or research, a course.
+5. **Data storage: centralized data lake vs project's own data.** Ask explicitly whether this
+   project will use the machine's centralized data lake (name the detected `~/.*data` folder and
+   its `*DATA_ROOT` env var when Phase 0 found one) or maintain its own repo-local gitignored
+   `data/`. Recommend the centralized data lake ONLY when the project maintains or consumes
+   cross-repo / communal data pulls (shared transactions, financial snapshots, communal extracts);
+   recommend maintaining its own `data/` for standalone projects (games, apps, courses, libraries)
+   so they are never impacted by centralized data-lake rules.
+6. **Other ground rules.** Confirm the runner, what is read-only or generated (plus any append-only
+   lake folders when using the centralized data lake), and the secrets policy.
+7. **What recurs.** The check someone keeps running by eye ("is X healthy?", a count, a parity):
    the candidate for the first deterministic audit. "Nothing yet" is a fine answer.
 
 **Done when:** every placeholder in `CATALOG.md` §Placeholders marked "(interview)" has a value or
-an explicit "delete the line", and the owner has named who rules.
+an explicit "delete the line", the data model is ruled, and the owner has named who rules.
 
 ## Phase 3 — Review: ADOPT / ADAPT / SKIP per piece (the owner rules)
 
@@ -82,7 +86,7 @@ Rules for the verdict:
 - **lead:** `/orchestrator` ADOPT when work spans domains or seats will exist; `kb-librarian`
   only with a knowledge-base folder; `MERGE-POLICY` only with two or more people.
 - **domain templates:** one seat per domain the answers named, as ADAPT (a template is never
-  installed unfilled); `domain-partner` + `domain-audit` ADAPT when question 6 named a recurring
+  installed unfilled); `domain-partner` + `domain-audit` ADAPT when question 7 named a recurring
   check or the repo has one dominant domain; else SKIP, with the trigger that would change it.
 - Every SKIP names what would change the verdict, so the owner can revisit it without the kit.
 
@@ -95,27 +99,23 @@ Present the table with a one-line summary of what will be written and ask the ow
    the interview and Phase 0 per the placeholder table: `CLAUDE.md` (prune routing rows for tiers
    not installed; the runner's spelling in every command), `notes/PROJECT_CONTEXT.md`,
    `notes/journal.md`, `notes/roadmap.md`, `README.md` (only if absent), `.gitignore` (merge the
-   kit's lines; a tracked `data/` swaps `/data/` for the fallback's, if any; uncomment the language block),
-   the data folder (data only: the project's folder in the data home, `cache/` for a library cache;
-   else the repo's gitignored fallback), `docs/data-home.md` (its layout, kept in the repo),
-   `.claude/settings.json` (merge: keep the repo's permissions and hooks; the two hook commands with
-   the runner's spelling and an absolute `$CLAUDE_PROJECT_DIR` path), `.claude/hooks/block_protected_paths.py`
-   (fill `PROTECTED` from Phase 0 and, with a data home, its data-home section, `DATA_PROJECT` too),
+   kit's lines; keep `/data/` as the local data home or centralized-lake safety net unless `data/`
+   is tracked; uncomment the language block), `.claude/settings.json` (merge: keep permissions and
+   hooks; the two hook commands with the runner's spelling and `$CLAUDE_PROJECT_DIR`),
+   `.claude/hooks/block_protected_paths.py` (fill `PROTECTED` from Phase 0; if Question 5 chose the
+   centralized data lake, fill `DATA_HOME_ENV`, `DATA_HOME_DEFAULT`, `PROTECTED_AT_ROOT` for `data/`,
+   and any append-only `DATA_PROTECTED`, plus write `docs/data-home.md`; if Question 5 chose the
+   project's own data, leave `DATA_HOME_ENV` and `DATA_HOME_DEFAULT` empty and skip `docs/data-home.md`),
    `.claude/hooks/session_start.py`, `.claude/rules/harness.md`, `scripts/harness_guards.py`.
-2. **Skills and seats ruled ADOPT:** copy the kit's `.claude/skills/<name>/` folder (with its
-   scripts) and `.claude/agents/<name>.md` as they are. ADAPT: copy, then make the named edit
-   (the bench in `/orchestrator`, the regenerate list in `/wrap-session`, the domain standard in
-   `code-reviewer`), nothing else. Each installed skill and seat gets its routing row in
-   `CLAUDE.md`; each seat is in the roster and lists `## Your files` that exist.
+2. **Skills and seats ruled ADOPT:** copy `.claude/skills/<name>/` and `.claude/agents/<name>.md` as
+   they are. ADAPT: copy, then make the named edit (`orchestrator` bench, `wrap-session` regenerate
+   list, `code-reviewer` domain standard). Add each routing row in `CLAUDE.md` and verify `## Your files`.
 3. **Domain templates ruled ADAPT:** copy `seats/<x>.TEMPLATE.md` to `.claude/agents/<x>.md` and
-   `skills-domain/<x>/` to `.claude/skills/<domain>-<x>/`, fill every `{{…}}` and `<angle>`
-   placeholder from the answers, rename per the catalog's "adapt by", and write the audit script's
-   first flags from question 6 (an empty flag list is a defect: the script must check something).
-4. **Gates ruled ADOPT:** `.github/pull_request_template.md`; when CI exists, add the guards and
-   the test command to it, or list the two lines for the owner when the CI format is unknown.
+   `skills-domain/<x>/` to `.claude/skills/<domain>-<x>/`, fill every placeholder, and write the
+   audit script's first flags from question 7 (an empty flag list is a defect).
+4. **Gates ruled ADOPT:** `.github/pull_request_template.md`; add guards + tests to CI when CI exists.
 5. **The first NEXT ACTION** in PROJECT_CONTEXT's RESUME block is the first real step from the
-   vision, never "start using the harness". The session-log line records the kit's plugin version
-   (from `CATALOG.md`'s header) and the tiers installed, so a later upgrade knows where it started.
+   vision, never "start using the harness". Record the kit's plugin version and tiers installed.
 
 Never copy the kit's `docs/`, `HANDOFF.md`, `CATALOG.md` or this skill into the repo. Never edit
 the kit. `git init` only when the folder is not a repo, and ask first. Do not commit unless asked.
@@ -126,25 +126,19 @@ the kit. `git init` only when the folder is not a repo, and ask first. Do not co
 
 Run and show, one table, PASS / FAIL per line:
 - `<runner> scripts/harness_guards.py` passes all six checks;
-- the ignore line: `git check-ignore -q data/probe` (the fallback's folder when `data/` is tracked)
-  exits 0; "not applicable", said so, with no such line or no git repo;
-- the protected-paths hook blocks a protected path (with a data home, also a file in another
-  project's folder there, never one in its own) and allows a normal one: pipe
-  `{"tool_name":"Edit","tool_input":{"file_path":"<path>"}}` to it; exit 2 blocks, 0 allows;
-- the SessionStart hook prints a JSON object with `additionalContext` holding the RESUME block
-  when run from the repo root with an empty stdin;
-- no `{{` remains under the repo (`grep -rn "{{" CLAUDE.md notes/ .claude/ scripts/`), excluding
-  files the repo had before;
+- `git check-ignore -q data/probe` exits 0 (unless `data/` is intentionally tracked or not a git repo);
+- `block_protected_paths.py` blocks a protected path (and `data/probe.csv` when centralized data lake
+  was chosen) and allows a normal code file (and normal lake paths when centralized, or `data/` when
+  standalone): pipe `{"tool_name":"Edit","tool_input":{"file_path":"<path>"}}` to it (exit 2 vs 0);
+- `session_start.py` prints JSON with `additionalContext` holding RESUME when run with empty stdin;
+- no `{{` remains under `CLAUDE.md notes/ .claude/ scripts/` (excluding pre-existing repo files);
 - with `/spec` installed, `<runner> .claude/skills/spec/validate_spec.py` on an empty file returns JSON;
-- the skills load: at the next session start in this folder, `/skills` lists each installed
-  name (discovery is not the same as the file existing; say so if you cannot restart here).
+- state that `/skills` on the next session start in this folder is the discovery proof.
 
-A FAIL is fixed now, not reported for later. **Done when:** every line is PASS, or a line says
-exactly what the owner must do on their machine (a restart, a tool install).
+A FAIL is fixed now, not reported for later. **Done when:** every line is PASS, or names the one manual step.
 
 ## Phase 6 — Close
 
-Tell the owner, in a few lines: what was installed per tier, the runner written into the commands,
-the one line to begin (`/resume`), and that this is a STARTING harness whose first `/retro` says
-what the repo needs more of; an adaptation belongs in this repo's copy, and only a generic
-improvement, with none of this repo's specifics, goes back to the kit (`HANDOFF.md` §"The boundary").
+Tell the owner, in a few lines: what was installed per tier, the data model configured (centralized
+lake vs repo-local `data/`), the runner written into commands, the one line to begin (`/resume`), and
+that adaptations stay in this repo while only generic method returns to the kit (`HANDOFF.md` §2).

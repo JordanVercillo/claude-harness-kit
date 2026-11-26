@@ -113,11 +113,10 @@ plan, closed by `/wrap-session` against its own **Done when** list.
 > data home → prove the history clean → first push → `/resume`. Steps 1, 2 and 4 each record a
 > mistake that once forced a rename or a history rebuild; step 5 is the proof that catches them.
 
-1. **Name it once, before anything exists.** The folder, the remote repo and the project's folder
-   in the data home share one final name, in the case you mean to keep. A rename after the
-   bootstrap touches every file the install filled (the `CLAUDE.md` map, the hooks, the notes, the
-   seats, the docs) and the data-home folder. Where the data home's allowlist admits repos by
-   name, pick a name it admits, or have its owner add the repo first.
+1. **Name it once, before anything exists.** The folder, the remote repo and (when using a
+   centralized data lake) the project's folder in the data home share one final name, in the case
+   you mean to keep. A rename after the bootstrap touches every file the install filled (the
+   `CLAUDE.md` map, the hooks, the notes, the seats, the docs) and any data-home folder.
 2. **Create it private, and empty.** Use private where the workplace's convention allows a choice.
    Vendor assets, personal data and anything with a key never go public. The remote starts with
    nothing in it: no README, licence or `.gitignore`. Any of them makes an unrelated first commit
@@ -125,17 +124,19 @@ plan, closed by `/wrap-session` against its own **Done when** list.
    step 5 has passed: `gh repo create <name> --private --source . --remote origin`. A web form
    works too, with every "initialize" box unticked.
 3. **Bootstrap.** In a Claude Code session in that folder, `/kit-start <kit path>`. It detects
-   the stack, asks only for the gaps (purpose, vision, who rules, the domain, four ground rules,
-   what recurs), rules the pieces with you, and writes them with their placeholders filled. One
-   default it offers: data only (inputs, fetched data, snapshots, generated outputs, library
-   caches) lives in this project's folder in a machine-level data home outside the repo, which an
-   env var names, one folder per project; code, docs and every other file never go there, and the
-   doc of the data's layout lives in the repo. A data home admits only the repos its owner allows
-   (the data home's allowlist; the kit ships no hook that enforces it, so a machine that wants one
-   writes its own; with no allowlist, the install asks); the repo's gitignored `data/` is the
-   fallback for any other repo or a machine without a data home, and a safety net with one. So a
-   temp dir, a session scratchpad or a synced folder never holds the only copy, one project never
-   edits another's data (the protected-paths hook), and nothing is committed by accident.
+   the stack and any machine-level data lake, asks only for the gaps (purpose, vision, who rules,
+   the domain, whether the project centralizes cross-repo/communal data in the machine's data lake
+   or maintains its own repo-local `data/`, the remaining ground rules, and what recurs), rules the
+   pieces with you, and writes them with their placeholders filled. Every rule stays repo-scoped:
+   - **Centralized data lake** (for projects that maintain or share cross-repo / communal data
+     pulls): data lives outside the repo in the machine's data lake (named by an env var with a
+     default path), `docs/data-home.md` documents its layout in the repo, `.gitignore` keeps
+     `/data/` as a safety net, and the repo's own `block_protected_paths.py` blocks accidental
+     repo-local `data/` writes plus any append-only/generated lake subfolders without locking out
+     legitimate communal data.
+   - **Project's own data** (for standalone apps, games, courses, and libraries): data lives in the
+     repo's own gitignored `data/` (or engine folder), and no centralized data-lake rules or hooks
+     run in that repo.
 4. **Real values never enter a commit, examples included.** Account numbers, balances,
    holdings, names and keys live only in the data home (or the gitignored `data/`). Notes, docs,
    code comments, fixtures and example payloads use synthetic values (`XYZ`, `qty 10`,
