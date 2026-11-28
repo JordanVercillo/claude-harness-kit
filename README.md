@@ -1,5 +1,17 @@
 # Claude Code harness kit
 
+## Executive summary
+
+| | |
+|---|---|
+| **WHAT** | A ready-made set of working rules and tools that makes an AI coding assistant (Claude Code) dependable on long software projects. One command installs it into any project. |
+| **WHY** | Left alone, AI coding assistants forget everything between sessions, report work as finished without proving it, and can ignore written rules. That makes them risky on work that lasts weeks. |
+| **WHEN** | Grown out of real projects since July 2026, with a rule added each time a session went wrong. Packaged as this kit in November 2026 and still maintained. |
+| **WHO** | For developers and teams who use Claude Code on projects that last longer than a day. A person stays in charge throughout: they approve the plan and the final change. |
+| **HOW** | The assistant starts every session by reading a short project memory and ends by updating it. It works from a plan the person has approved, proves its work with automatic checks and a second, independent AI review, and is blocked from touching protected files. No change is accepted until the person approves it. |
+
+## Overview
+
 A paste-able way of working with Claude Code: skills, seats (subagents), hooks, rules and
 templates that make a coding agent dependable on a real, long-lived repo. Every session starts
 warm from a living memory, nothing is built without a spec, nothing merges without a check the
