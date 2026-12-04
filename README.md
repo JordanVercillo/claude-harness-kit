@@ -116,7 +116,7 @@ skill writes whichever it finds into the hook commands). `gh` is optional (`/shi
 
 | Folder | Holds |
 |---|---|
-| `.claude/skills/` | the shared skills, ready to paste: `kit-start`, `resume`, `groom`, `wrap-session`, `dream`, `orchestrator`, `handoff`, `retro`, `diagnose`, `verify`, `spec` (+ validator), `interview-me`, `ship` |
+| `.claude/skills/` | the shared skills, ready to paste: `kit-start`, `resume`, `groom`, `wrap-session`, `dream`, `orchestrator`, `handoff`, `retro`, `diagnose`, `verify`, `spec` (+ validator), `interview-me`, `ship`, `co-work` (+ its `references/`) |
 | `.claude/agents/` | the shared seats, ready to paste: `code-reviewer` (the review gate), `kb-librarian` |
 | `templates/` | the repo-shaped pieces with `{{…}}` placeholders: `CLAUDE.md`, `notes/`, `.claude/settings.json`, the two hooks, the rule, the guards, the PR template, `MERGE-POLICY.md` |
 | `seats/` | domain-seat templates: the generic shape, plus SQL, data-modeling, Python and testing seats |
